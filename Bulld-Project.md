@@ -16,7 +16,7 @@ chmod +x tools/make_iso.sh
 ```
 #### 💻 Run OS in `qemu` 💻
 ```bash
-qemu-system-x86_64 -cdrom renuxos.iso
+qemu-system-i386 -cdrom renuxos.iso
 ```
 ##### 💾 Or in USB Stick/External HDD 💾
 ```bash
