@@ -1,8 +1,4 @@
-## 🖥 `Build RenuxOS in i386 (ask x32, x86, intel32)` 🖥
-> [!NOTE]
-**The kernel currently runs in 32-bit to facilitate initial development and ensure broad compatibility.
-64-bit support is planned and will be implemented soon, aiming to improve performance and take advantage of modern hardware resources.
-Contributions and testing are welcome to accelerate this evolution!**
+## 🖥 `Build RenuxOS in AMD64 (ask x86_64, x64, intel64)` 🖥
 
 
 #### 📁 Clone the project and enter the directory 📁
@@ -22,7 +18,7 @@ chmod +x tools/make_iso.sh
 ```
 #### 💻 Run OS in `qemu` 💻
 ```bash
-qemu-system-i386 -cdrom renuxos.iso
+qemu-system-x86_64 -cdrom renuxos.iso
 ```
 ##### 💾 Or in USB Stick/External HDD 💾
 ```bash
