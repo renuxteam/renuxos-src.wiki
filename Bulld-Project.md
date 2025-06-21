@@ -1,4 +1,4 @@
-## 🖥 `Build RenuxOS in AMD64 (ask x86_64, x64, intel64)` 🖥
+## 🖥 `Build RenuxOS in i386 (ask x86, x32)` 🖥
 
 
 #### 📁 Clone the project and enter the directory 📁
@@ -18,7 +18,7 @@ chmod +x tools/make_iso.sh
 ```
 #### 💻 Run OS in `qemu` 💻
 ```bash
-qemu-system-x86_64 -cdrom renuxos.iso
+qemu-system-i386 -cdrom renuxos.iso
 ```
 ##### 💾 Or in USB Stick/External HDD 💾
 ```bash
