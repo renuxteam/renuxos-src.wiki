@@ -6,11 +6,11 @@ This guide provides step-by-step instructions to compile RenuxOS for the 32-bit 
 
 Before you begin, make sure you have the following software installed on your system:
 
-*   **Git:** For cloning the repository.
-*   **Zig Compiler:** (master/nightly branch).
-*   **QEMU:** For running the OS in an emulator (`qemu-system-i386`).
-*   **GRUB Utilities:** Specifically `grub-mkrescue` for creating the bootable ISO.
-
+*  **Git:** For cloning the repository.
+*  **Zig Compiler:** (master/nightly branch).
+*  **QEMU:** For running the OS in an emulator (`qemu-system-i386`).
+*  **GRUB Utilities:** Specifically `grub-mkrescue` for creating the bootable ISO.
+*  **Make** — used to invoke build scripts with defined targets
 <details>
 <summary><b>▶️ Example Installation on Debian/Ubuntu</b></summary>
 
@@ -35,25 +35,16 @@ git clone https://github.com/renuxteam/renuxos-src.git
 cd renuxos-src
 ```
 
-#### Step 2: Compile the Kernel
-Use the Zig build system to compile the kernel. The `-j$(nproc)` flag tells Zig to use all available CPU cores, which can significantly speed up compilation on Linux systems.
+#### 2. Build and ISO Creation
+Inside the project directory, use these Make targets:
 
-```bash
-# On Linux (recommended for speed)
-zig build -j$(nproc)
-
-# On other systems (or if nproc fails)
-zig build
-```
+| Command  | Description  |
+| :------- | :---------   |
+|`make build` | Compiles the kernel using Zig |
+|`make iso` | Packages the compiled kernel into an ISO |
 
 #### Step 3: Create the Bootable ISO
-The repository includes a helper script to package the compiled kernel into a bootable `renuxos.iso` file using GRUB.
 
-First, make the script executable, then run it.
-```bash
-chmod +x tools/make_iso.sh
-./tools/make_iso.sh
-```
 If successful, you will now have a `renuxos.iso` file in the root of the project directory.
 
 ---
@@ -64,9 +55,8 @@ You have two main options for running your newly built OS.
 
 ### Option A: Testing with QEMU (Safe & Recommended)
 
-The easiest and safest way to test RenuxOS is with the QEMU emulator. This command boots the `.iso` file in a virtual machine.
 ```bash
-qemu-system-i386 -cdrom renuxos.iso
+make run
 ```
 
 ### Option B: Running on a Real USB Drive
@@ -79,6 +69,10 @@ You can write the `renuxos.iso` to a USB stick or external drive to boot it on p
 > -   **Triple-check your device path** before running the command. Use tools like `lsblk` or `fdisk -l` to be 100% sure.
 > -   Writing to the wrong device (like your main hard drive) will destroy your operating system and personal files.
 > -   **Proceed with extreme caution.**
+
+```bash
+make iso # generate renuxos.iso
+```
 
 ```bash
 # Example: Replace /dev/sdX with your actual USB device path
