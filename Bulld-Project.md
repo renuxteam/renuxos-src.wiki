@@ -1,81 +1,195 @@
-# 🛠️ Building and Running RenuxOS (x86/i386)
+# RenuxOS Build Documentation (x86_64/AMD64/Intel64)
 
-This guide provides step-by-step instructions to compile RenuxOS for the 32-bit x86 architecture, create a bootable `.iso` file, and run it.
+## Overview
+This document describes the build process for RenuxOS, a custom operating system, using the provided Makefile. The process includes kernel compilation, creating a bootable ISO image, and running in a virtualized environment.
 
-## 1. Prerequisites
+## Prerequisites
+Before beginning, ensure you have the following dependencies installed:
 
-Before you begin, make sure you have the following software installed on your system:
+### Essential Tools
+- **GCC** (GNU Compiler Collection)
+- **LD** (GNU Linker)
+- **Zig** (version 0.10+ recommended)
+- **Git**
+- **Xorriso** (for ISO creation)
+- **QEMU** (for virtualization)
 
-*  **Git:** For cloning the repository.
-*  **Zig Compiler:** (master/nightly branch).
-*  **QEMU:** For running the OS in an emulator (`qemu-system-i386`).
-*  **GRUB Utilities:** Specifically `grub-mkrescue` for creating the bootable ISO.
-*  **Make** — used to invoke build scripts with defined targets
-<details>
-<summary><b>▶️ Example Installation on Debian/Ubuntu</b></summary>
-
+### Ubuntu/Debian Installation
 ```bash
 sudo apt update
-sudo apt install git qemu-system-x86 grub-pc-bin build-essential
-# Note: You still need to install Zig manually from the official website.
+sudo apt install build-essential git xorriso qemu-system-x86 zig
 ```
 
-</details>
+Arch Linux Installation
 
----
-
-## 2. Build Instructions
-
-Follow these steps in your terminal.
-
-#### Step 1: Clone the Repository
-First, download the source code and navigate into the project directory.
 ```bash
-git clone https://github.com/renuxteam/renuxos-src.git
-cd renuxos-src
+sudo pacman -S base-devel git xorriso qemu-full zig
 ```
 
-#### 2. Build and ISO Creation
-Inside the project directory, use these Make targets:
+Main Commands
 
-| Command  | Description  |
-| :------- | :---------   |
-|`make build` | Compiles the kernel using Zig |
-|`make iso` | Packages the compiled kernel into an ISO |
+Build Project
 
-#### Step 3: Create the Bootable ISO
+```bash
+make build
+```
 
-If successful, you will now have a `renuxos.iso` file in the root of the project directory.
+This command compiles the kernel and generates the kernel.elf file.
 
----
+Create ISO Image
 
-## 3. Running RenuxOS
+```bash
+make iso
+```
 
-You have two main options for running your newly built OS.
+This command:
 
-### Option A: Testing with QEMU (Safe & Recommended)
+1. Clones the Limine bootloader
+2. Prepares the ISO directory structure
+3. Copies required files
+4. Creates a bootable ISO image (renuxos.iso)
+
+Run in QEMU
 
 ```bash
 make run
 ```
 
-### Option B: Running on a Real USB Drive
+Starts the system in QEMU with:
 
-You can write the `renuxos.iso` to a USB stick or external drive to boot it on physical hardware.
+· KVM acceleration (if available)
+· 2 CPUs
+· Serial output to terminal
 
->[!CAUTION]
-> The `dd` command is a powerful tool that will **COMPLETELY AND IRREVERSIBLY WIPE ALL DATA** on the target device (`of=/dev/sdX`).
->
-> -   **Triple-check your device path** before running the command. Use tools like `lsblk` or `fdisk -l` to be 100% sure.
-> -   Writing to the wrong device (like your main hard drive) will destroy your operating system and personal files.
-> -   **Proceed with extreme caution.**
+Clean Project
 
 ```bash
-make iso # generate renuxos.iso
+make clean
 ```
 
+Removes all generated files from the build process.
+
+Hard Mode: Manual Build Without Make
+
+1. Compile Kernel Components
+
 ```bash
-# Example: Replace /dev/sdX with your actual USB device path
-sudo dd if=renuxos.iso of=/dev/sdX bs=4M status=progress conv=fdatasync
+# Create build directory
+mkdir -p obj
+
+# Compile Zig kernel
+cd kernel && zig build && cd ..
+
+# Compile framebuffer driver
+gcc -ffreestanding -fno-stack-protector -fno-PIC -m64 -march=x86-64 \
+    -mabi=sysv -mno-80387 -mno-mmx -mno-sse -mno-sse2 -mno-red-zone \
+    -Wall -Wextra -c drivers/video/framebuffer/framebuffer.c \
+    -Idrivers/video/framebuffer/include -o obj/framebuffer.o
+
+# Compile limine request
+gcc -ffreestanding -fno-stack-protector -fno-PIC -m64 -march=x86-64 \
+    -mabi=sysv -mno-80387 -mno-mmx -mno-sse -mno-sse2 -mno-red-zone \
+    -Wall -Wextra -c boot/x86_64/limine_request.c -o obj/limine_request.o
 ```
-After the command completes, you can boot your computer from the USB drive.
+
+2. Link Kernel
+
+```bash
+ld -T linker/linker.ld -nostdlib -static -z max-page-size=0x1000 \
+    obj/kernel.o obj/framebuffer.o obj/limine_request.o -o kernel.elf
+```
+
+3. Create ISO Image
+
+```bash
+# Clone Limine
+git clone --branch v9.x-binary --depth 1 \
+    https://codeberg.org/Limine/Limine.git /tmp/limine
+
+# Prepare directory structure
+mkdir -p /tmp/renuxos_iso/EFI/BOOT
+mkdir -p /tmp/renuxos_iso/boot
+
+# Copy Limine files
+cp -f /tmp/limine/BOOTX64.EFI /tmp/limine/limine-*-cd.bin \
+    /tmp/limine/limine-bios.sys /tmp/renuxos_iso/
+mv /tmp/renuxos_iso/BOOTX64.EFI /tmp/renuxos_iso/EFI/BOOT/
+
+# Copy configuration and kernel
+cp boot/x86_64/limine.conf /tmp/renuxos_iso/boot/
+cp kernel.elf /tmp/renuxos_iso/boot/
+
+# Create ISO
+xorriso -as mkisofs -b limine-bios-cd.bin \
+    -no-emul-boot -boot-load-size 4 -boot-info-table \
+    --efi-boot limine-uefi-cd.bin -efi-boot-part \
+    --efi-boot-image --protective-msdos-label \
+    /tmp/renuxos_iso -o renuxos.iso
+
+# Install Limine
+cd /tmp/limine && zig cc limine.c -o limine && ./limine bios-install ../renuxos.iso
+```
+
+4. Run in QEMU
+
+```bash
+qemu-system-x86_64 -cdrom renuxos.iso -smp 2 -cpu host \
+    --enable-kvm -serial stdio
+```
+
+Custom Configuration
+
+Environment Variables
+
+You can override default tools by setting environment variables:
+
+```bash
+CC=clang LD=lld ZIG=zig make build
+```
+
+Modifying Compilation Flags
+
+Edit variables in the Makefile to adjust:
+
+· CFLAGS: Compilation options
+· LDFLAGS: Linking options
+· TARGET: Kernel output name
+· ISO: ISO image name
+
+Troubleshooting
+
+Common Issues
+
+1. Limine download fails
+   · Check internet connection
+   · Run make clean and try again
+2. Zig compilation fails
+   · Verify Zig version (≥0.10)
+   · Run zig build --verbose in the kernel directory for details
+3. Permission issues
+   · Ensure write permissions in /tmp directories
+
+Debugging
+
+Run with verbose output for debugging:
+
+```bash
+make --debug=v build
+```
+
+Or execute each step manually to identify the error.
+
+Next Steps
+
+1. Add new drivers in the drivers/ folder
+2. Modify limine.conf to adjust boot configurations
+3. Extend the Zig kernel with new functionality
+4. Customize the linker script to adjust memory layout
+
+References
+
+· Limine Bootloader
+· Zig Language
+· QEMU Documentation
+
+This documentation will be updated as the project evolves. Consult the Makefile for specific implementation details.
