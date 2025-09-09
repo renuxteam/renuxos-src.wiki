@@ -1,4 +1,4 @@
-# RenuxOS Build Documentation (x86_64/AMD64/Intel64)
+# RenuxOS Build Documentation
 
 ## Overview
 This document describes the build process for RenuxOS, a custom operating system, using the provided Makefile. The process includes kernel compilation, creating a bootable ISO image, and running in a virtualized environment.
@@ -7,23 +7,29 @@ This document describes the build process for RenuxOS, a custom operating system
 Before beginning, ensure you have the following dependencies installed:
 
 ### Essential Tools
-- **GCC** (GNU Compiler Collection)
+- **GCC/Clang** (C compiler)
 - **LD** (GNU Linker)
-- **Zig** (version 0.10+ recommended)
 - **Git**
 - **Xorriso** (for ISO creation)
 - **QEMU** (for virtualization)
 
+### Zig Compiler Installation
+RenuxOS requires the Zig programming language (development version). Download and install it from:
+
+**Official Zig Website:** https://ziglang.org/download/
+
+Download the appropriate development version for your system and add it to your PATH.
+
 ### Ubuntu/Debian Installation
 ```bash
 sudo apt update
-sudo apt install build-essential git xorriso qemu-system-x86 zig
+sudo apt install build-essential git xorriso qemu-system-x86
 ```
 
 Arch Linux Installation
 
 ```bash
-sudo pacman -S base-devel git xorriso qemu-full zig
+sudo pacman -S base-devel git xorriso qemu-desktop
 ```
 
 Main Commands
@@ -69,7 +75,7 @@ make clean
 
 Removes all generated files from the build process.
 
-Hard Mode: Manual Build Without Make
+## Hard Mode: Manual Build Without Make
 
 1. Compile Kernel Components
 
@@ -126,8 +132,9 @@ xorriso -as mkisofs -b limine-bios-cd.bin \
     --efi-boot-image --protective-msdos-label \
     /tmp/renuxos_iso -o renuxos.iso
 
-# Install Limine
-cd /tmp/limine && zig cc limine.c -o limine && ./limine bios-install ../renuxos.iso
+# Install Limine (using GCC instead of Zig)
+gcc /tmp/limine/limine.c -o /tmp/limine/limine
+/tmp/limine/limine bios-install renuxos.iso
 ```
 
 4. Run in QEMU
@@ -144,7 +151,7 @@ Environment Variables
 You can override default tools by setting environment variables:
 
 ```bash
-CC=clang LD=lld ZIG=zig make build
+CC=clang LD=lld make build
 ```
 
 Modifying Compilation Flags
@@ -160,12 +167,12 @@ Troubleshooting
 
 Common Issues
 
-1. Limine download fails
+1. Zig not found
+   · Download and install Zig from https://ziglang.org/download/
+   · Add Zig to your PATH environment variable
+2. Limine download fails
    · Check internet connection
    · Run make clean and try again
-2. Zig compilation fails
-   · Verify Zig version (≥0.10)
-   · Run zig build --verbose in the kernel directory for details
 3. Permission issues
    · Ensure write permissions in /tmp directories
 
