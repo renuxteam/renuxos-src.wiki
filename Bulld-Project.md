@@ -18,11 +18,11 @@ The process includes kernel compilation, creating a bootable ISO image, and runn
 ### Ubuntu/Debian Installation
 ```bash
 sudo apt update
-sudo apt install build-essential git xorriso qemu-system-x86 limine
+sudo apt install build-essential git clang xorriso qemu-system-x86 limine llvm
 ```
 Arch Linux Installation
 ```bash
-sudo pacman -S base-devel git xorriso qemu-desktop limine
+sudo pacman -S base-devel git xorriso qemu-desktop limine clang lld llvm
 ```
 ---
 
