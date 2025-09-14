@@ -9,8 +9,8 @@ The process includes kernel compilation, creating a bootable ISO image, and runn
 ## Prerequisites
 
 ### Essential Tools
-- **GCC/Clang** (C compiler)
-- **LD** (GNU Linker)
+- **Clang** (C compiler)
+- **lld** (LLVM Linker)
 - **Git**
 - **Xorriso** (for ISO creation)
 - **QEMU** (for virtualization)
