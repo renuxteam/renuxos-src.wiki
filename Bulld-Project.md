@@ -1,105 +1,117 @@
 # RenuxOS Build Documentation
 
 ## Overview
-This document describes the build process for RenuxOS, a custom operating system, using the provided Makefile.  
-The process includes kernel compilation, creating a bootable ISO image, and running in a virtualized environment.
+
+This document describes the standard build process for RenuxOS using the repository's Makefile. The build flow (kernel compilation, ISO creation, and running in a virtualized environment) remains unchanged — the principal difference is that the **default compiler** for the project is set to **`zig cc`**. This choice simplifies cross-compilation and reduces the need for heavy host toolchains.
+
+>[!NOTE]
+> From now on the main compiler of the operating system will be **`zig cc`** but you can install **`clang`** for exotic targets
+
 
 ---
 
 ## Prerequisites
 
-### Essential Tools
-- **Clang** (C compiler)
-- **lld** (LLVM Linker)
-- **Git**
-- **Xorriso** (for ISO creation)
-- **QEMU** (for virtualization)
+### Essential tools
 
-### Ubuntu/Debian Installation
+* **Zig** (we use the `zig cc` wrapper as the compiler)
+* **lld** (linker — `zig ld.lld` typically invokes `lld` internally)
+* **Git**
+* **xorriso** (ISO image creation)
+* **QEMU** (virtualization)
+* **Limine** (bootloader)
+
+### Installation (Ubuntu / Debian)
+
 ```bash
 sudo apt update
-sudo apt install build-essential git clang xorriso qemu-system-x86 limine llvm
+sudo apt install build-essential git xorriso qemu-system-x86 limine lld
+# Zig can be installed from distro packages or official releases. Example (if available):
+sudo apt install zig
 ```
-Arch Linux Installation
+
+If your distribution does not ship a recent Zig package, download an official Zig release from the project website and extract it to a location on your PATH.
+
+### Installation (Arch Linux)
+
 ```bash
-sudo pacman -S base-devel git xorriso qemu-desktop limine clang lld llvm
+sudo pacman -Syu
+sudo pacman -S base-devel git xorriso qemu limine lld zig
 ```
+
+> The `zig cc` wrapper reduces the need to create or install separate cross-compilation toolchains — it already provides target-aware compilation and resolves headers for common targets.
+
 ---
 
-# Main Commands
+## Usage — Primary Commands
 
-## Build Kernel
+> The workflow and targets are unchanged. Use `make` as before. The Makefile is configured to use `zig cc` by default.
+
+### Build the Renux operating system 
+
 ```bash
 make
 ```
-Compiles the kernel and generates the kernel.elf file.
 
+### Create a bootable ISO
 
----
-
-## Create ISO Image
 ```bash
 make iso
 ```
-This command:
 
-1. Clones the Limine bootloader (if not already present)
+This target will:
 
+1. Clone or use the Limine bootloader installation if not present.
+2. Prepare the ISO directory structure.
+3. Copy kernel, Limine files and other assets into the ISO tree.
+4. Generate a bootable image (`renuxos.iso`).
 
-2. Prepares the ISO directory structure
+### Run the system in QEMU
 
-
-3. Copies required files
-
-
-4. Creates a bootable ISO image (renuxos.iso)
-
-
-
-
----
-
-## Run in QEMU
 ```bash
 make run
 ```
-Starts the system in QEMU with:
 
-KVM acceleration (if available)
+Launches QEMU with recommended options (KVM if available, 2 virtual CPUs, serial output attached to the terminal).
 
-2 CPUs
+### Clean build artifacts
 
-Serial output to terminal
-
-
-
----
-
-Clean Project
 ```bash
 make clean
 ```
-Removes all generated files from the build process.
 
+Removes object files, temporary output and generated artifacts.
 
 ---
 
-# Advanced: Partial Builds
+## Partial builds
 
-You can also build specific components separately:
+To build specific components independently:
 
-- Compile only the kernel:
+* Build only the kernel:
+
 ```bash
 make -C kernel
 ```
-Compile only drivers:
+
+* Build only the drivers:
+
 ```bash
 make -C drivers
 ```
-Or combine them step by step:
+
+* Example step-by-step workflow:
+
 ```bash
 make -C kernel
 make -C drivers
 make iso
 make run
 ```
+
+## Workflow recommendation
+
+* Use `zig cc` as the default for day-to-day development and cross-target testing — it keeps the toolchain small and the workflow simple.
+* For deep performance profiling or sanitizer-assisted debugging (`ASAN`, `UBSAN`) consider building specific modules with `clang` or a full LLVM toolchain as needed.
+
+---
